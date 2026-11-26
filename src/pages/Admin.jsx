@@ -225,7 +225,8 @@ export default function Admin() {
           <main className="admin-main">
             <Suspense fallback={<p className="admin-loading">Loading...</p>}>
             <Routes>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="analytics" element={<Analytics />} />
             <Route path="messages" element={<Messages />} />
             <Route path="settings" element={<SiteSettingsEditor />} />
@@ -236,7 +237,7 @@ export default function Admin() {
             <Route path="profile" element={<ProfileEditor />} />
             <Route path="tech" element={<TechManager />} />
             <Route path="projects" element={<ProjectsManager />} />
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
           </Routes>
             </Suspense>
         </main>
