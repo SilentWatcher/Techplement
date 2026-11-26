@@ -49,8 +49,16 @@ export default function Home({ profile, section }) {
   const [showContent, setShowContent] = useState(false)
 
   useEffect(() => {
-    const t = setTimeout(() => setShowContent(true), 1200)
-    return () => clearTimeout(t)
+    // Reveal on the next frames so the entrance transition still plays,
+    // without delaying the hero (and LCP) by over a second.
+    let second
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setShowContent(true))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
   }, [])
 
   useEffect(() => {

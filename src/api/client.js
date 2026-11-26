@@ -4,7 +4,8 @@ const API_BASE = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
   : '/api'
 
-const api = axios.create({ baseURL: API_BASE })
+// Timeouts keep a cold/asleep backend from leaving the UI hanging forever.
+const api = axios.create({ baseURL: API_BASE, timeout: 10000 })
 
 function notifyContentSaved() {
   if (typeof window !== 'undefined') {
@@ -46,12 +47,20 @@ export const login = (email, password) =>
 export const uploadImage = (file) => {
   const fd = new FormData()
   fd.append('image', file)
-  return api.post('/v1/upload', fd).then((r) => r.data)
+  return api.post('/v1/upload', fd, { timeout: 60000 }).then((r) => r.data)
 }
 
 // Contact
 export const sendContactMessage = (data) =>
   api.post('/v1/contact', data).then((r) => r.data)
+
+// Contact inbox (admin)
+export const getContactMessages = () => api.get('/v1/contact').then((r) => r.data)
+export const getContactUnread = () => api.get('/v1/contact/unread').then((r) => r.data)
+export const setContactMessageRead = (id, read = true) =>
+  api.patch(`/v1/contact/${id}`, { read }).then((r) => r.data)
+export const deleteContactMessage = (id) =>
+  api.delete(`/v1/contact/${id}`).then((r) => r.data)
 
 // Analytics
 export const getPublicMetrics = (visitorId) =>

@@ -9,6 +9,8 @@ import {
 
 const ContentContext = createContext(null)
 
+const CACHE_KEY = 'portfolio_content_cache_v1'
+
 const fallbackContent = {
   schemaVersion: 1,
   settings: defaultSiteSettings,
@@ -20,18 +22,50 @@ const fallbackContent = {
   tech: defaultTech,
 }
 
+// Last successful API payload, so repeat visits paint real CMS content instantly.
+function readCachedContent() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (
+      parsed?.schemaVersion !== 1 ||
+      !parsed.settings ||
+      !parsed.profile ||
+      !Array.isArray(parsed.projects)
+    ) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeCachedContent(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+  } catch {
+    // Cache is best-effort (quota / private mode).
+  }
+}
+
 export function ContentProvider({ children }) {
-  const [content, setContent] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // Never block first paint: render cached content, then bundled defaults.
+  const [content, setContent] = useState(() => readCachedContent() || fallbackContent)
+  const [loading, setLoading] = useState(false)
   const [offline, setOffline] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
       const data = await getContent()
-      setContent(data)
+      if (data?.settings && data?.profile) {
+        setContent(data)
+        writeCachedContent(data)
+      }
       setOffline(false)
     } catch {
-      setContent((current) => current || fallbackContent)
+      // Keep whatever is already on screen (cache or defaults).
       setOffline(true)
     } finally {
       setLoading(false)

@@ -1,11 +1,28 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-const VIDEO_ID = 'h7MYJghRWt0'
+const TRACK_SRC = '/audio/track.mp3'
 
 export default function MusicPlayer() {
+  const audioRef = useRef(null)
   const [playing, setPlaying] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
 
-  const toggle = () => setPlaying((p) => !p)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (audio) audio.volume = 0.45
+  }, [])
+
+  const toggle = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    if (audio.paused) {
+      // Must be called directly from the user gesture (iOS/Safari policy).
+      audio.play().catch(() => setPlaying(false))
+    } else {
+      audio.pause()
+    }
+  }, [])
 
   const handleKey = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -14,10 +31,21 @@ export default function MusicPlayer() {
     }
   }
 
-  const src = `https://www.youtube.com/embed/${VIDEO_ID}?autoplay=${playing ? 1 : 0}&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&loop=1&playlist=${VIDEO_ID}`
-
   return (
     <div className="music-player" aria-label="Background music player">
+      {/* preload="none": no bytes downloaded until the visitor presses play. */}
+      <audio
+        ref={audioRef}
+        src={TRACK_SRC}
+        preload="none"
+        loop
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false)
+          setUnavailable(true)
+        }}
+      />
       <div
         className={`music-disk ${playing ? 'is-spinning' : ''}`}
         onClick={toggle}
@@ -33,15 +61,8 @@ export default function MusicPlayer() {
         </div>
       </div>
       <span className="music-player__tooltip">
-        {playing ? 'Playing track' : 'Play track'}
+        {unavailable ? 'Track unavailable' : playing ? 'Playing track' : 'Play track'}
       </span>
-      <iframe
-        className="music-player__iframe"
-        src={src}
-        title="Die For You ft. Grabbitz // Official Music Video // VALORANT Champions 2021"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
     </div>
   )
 }

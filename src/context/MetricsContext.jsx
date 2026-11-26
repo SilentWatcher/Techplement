@@ -24,6 +24,18 @@ const emptyMetrics = {
   projects: {},
 }
 
+// Analytics is cosmetic: run it once the page is idle so it never competes
+// with the first render for bandwidth or main-thread time.
+function whenIdle(callback) {
+  if (typeof window === 'undefined') return () => {}
+  if ('requestIdleCallback' in window) {
+    const id = window.requestIdleCallback(callback, { timeout: 2500 })
+    return () => window.cancelIdleCallback?.(id)
+  }
+  const id = setTimeout(callback, 800)
+  return () => clearTimeout(id)
+}
+
 export function MetricsProvider({ children }) {
   const visitorId = useMemo(getVisitorId, [])
   const [metrics, setMetrics] = useState(emptyMetrics)
@@ -31,13 +43,16 @@ export function MetricsProvider({ children }) {
 
   useEffect(() => {
     let alive = true
-    getPublicMetrics(visitorId)
-      .then((data) => {
-        if (alive) setMetrics(data)
-      })
-      .catch(() => {})
+    const cancel = whenIdle(() => {
+      getPublicMetrics(visitorId)
+        .then((data) => {
+          if (alive) setMetrics(data)
+        })
+        .catch(() => {})
+    })
     return () => {
       alive = false
+      cancel()
     }
   }, [visitorId])
 
@@ -61,9 +76,7 @@ export function MetricsProvider({ children }) {
   )
 
   // Track one site view when the portfolio mounts.
-  useEffect(() => {
-    track()
-  }, [track])
+  useEffect(() => whenIdle(() => track()), [track])
 
   const like = useCallback(
     async (targetType, targetId) => {

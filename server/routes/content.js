@@ -40,6 +40,9 @@ router.get('/content', async (_req, res) => {
       Tech.find().sort({ order: 1 }).lean(),
     ])
 
+    // Let the CDN serve this while the origin is cold/waking up.
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600')
+
     res.json({
       schemaVersion: 1,
       settings,

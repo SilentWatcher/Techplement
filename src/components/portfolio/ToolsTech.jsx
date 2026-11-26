@@ -65,7 +65,14 @@ export default function ToolsTech({ tech = [], section }) {
               </div>
               <div className={`stack-card-icon glow-${item.glow || 'white'}`}>
                 {item.iconSrc ? (
-                  <img src={item.iconSrc} alt={item.name} />
+                  <img
+                    src={item.iconSrc}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    width="48"
+                    height="48"
+                  />
                 ) : (
                   <span className="text-xs">{item.name.slice(0, 2)}</span>
                 )}

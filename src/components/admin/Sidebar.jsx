@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { getContactUnread } from '../../api/client.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 const groups = [
@@ -7,6 +9,7 @@ const groups = [
     links: [
       { to: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
       { to: '/admin/analytics', label: 'Analytics', icon: 'analytics' },
+      { to: '/admin/messages', label: 'Messages', icon: 'messages' },
     ],
   },
   {
@@ -42,6 +45,12 @@ const icons = {
     <>
       <path d="M3 17.5 8.5 12l4 3.5L21 6.5" />
       <path d="M15.5 6.5H21v5.5" />
+    </>
+  ),
+  messages: (
+    <>
+      <path d="M21 11.5a8 8 0 0 1-8 8H8l-4.5 3v-6.2A8 8 0 0 1 11 3.5h2a8 8 0 0 1 8 8Z" />
+      <path d="M8.5 10.5h7M8.5 14h4" />
     </>
   ),
   settings: (
@@ -116,7 +125,23 @@ function NavIcon({ name }) {
 
 export default function Sidebar({ open = false, onClose = () => {}, collapsed = false, onToggleCollapse = () => {}, onOpenPreview = () => {} }) {
   const { logout } = useAuth()
+  const [unread, setUnread] = useState(0)
   let counter = 0
+
+  useEffect(() => {
+    let alive = true
+    const sync = (event) => setUnread(Number(event.detail) || 0)
+    window.addEventListener('contact:unread', sync)
+    getContactUnread()
+      .then((data) => {
+        if (alive) setUnread(Number(data?.unread) || 0)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+      window.removeEventListener('contact:unread', sync)
+    }
+  }, [])
 
   return (
     <aside
@@ -161,6 +186,9 @@ export default function Sidebar({ open = false, onClose = () => {}, collapsed = 
                 >
                   <NavIcon name={link.icon} />
                   {!collapsed && <span className="admin-nav-text">{link.label}</span>}
+                  {!collapsed && link.icon === 'messages' && unread > 0 && (
+                    <span className="admin-nav-badge">{unread > 99 ? '99+' : unread}</span>
+                  )}
                   {!collapsed && <span className="admin-nav-index">{String(counter).padStart(2, '0')}</span>}
                   <span className="admin-nav-dot" />
                 </NavLink>

@@ -74,6 +74,10 @@ export default function ProjectCard({ project, index = 0, section }) {
             src={image}
             alt={imageAlt || title}
             className="sc-image"
+            loading="lazy"
+            decoding="async"
+            width="378"
+            height="200"
           />
         )}
 
@@ -116,7 +120,15 @@ export default function ProjectCard({ project, index = 0, section }) {
                 return (
                   <span key={`${tech}-${j}`} className="sc-tech-chip">
                     {iconUrl && (
-                      <img src={iconUrl} alt={tech} className="sc-tech-icon" />
+                      <img
+                        src={iconUrl}
+                        alt={tech}
+                        className="sc-tech-icon"
+                        loading="lazy"
+                        decoding="async"
+                        width="14"
+                        height="14"
+                      />
                     )}
                     {tech}
                   </span>

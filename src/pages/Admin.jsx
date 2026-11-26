@@ -1,8 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
+import '../admin.css'
 import Sidebar from '../components/admin/Sidebar.jsx'
 import Dashboard from '../components/admin/Dashboard.jsx'
 import Analytics from '../components/admin/Analytics.jsx'
+const Messages = lazy(() => import('../components/admin/Messages.jsx'))
 const ProfileEditor = lazy(() => import('../components/admin/ProfileEditor.jsx'))
 const ProjectsManager = lazy(() => import('../components/admin/ProjectsManager.jsx'))
 const SiteSettingsEditor = lazy(() => import('../components/admin/SiteSettingsEditor.jsx'))
@@ -16,6 +18,7 @@ import { useTheme } from '../context/ThemeContext.jsx'
 const pageTitles = {
   preview: 'Visual Preview',
   analytics: 'Analytics',
+  messages: 'Messages',
   settings: 'Site Settings',
   hero: 'Hero Section',
   about: 'About Section',
@@ -80,6 +83,7 @@ export default function Admin() {
   const isProgrammaticRef = useRef(false)
 
   const reverseMap = { home: 'hero', about: 'about', project: 'projects', contact: 'footer' }
+  const contentSegments = ['hero', 'about', 'projects', 'footer', 'sections']
 
   useEffect(() => {
     const iframe = previewIframeRef.current
@@ -101,7 +105,9 @@ export default function Admin() {
         lastSection = current
         const targetRoute = reverseMap[current]
         const currentSegment = location.pathname.split('/')[2] || 'dashboard'
-        if (targetRoute && targetRoute !== currentSegment) {
+        // Only follow preview scrolling while editing page content. Dashboard,
+        // analytics, messages and settings must not be navigated away from.
+        if (targetRoute && contentSegments.includes(currentSegment) && targetRoute !== currentSegment) {
           navigate(`/admin/${targetRoute}`, { replace: true })
         }
       }
@@ -137,7 +143,7 @@ export default function Admin() {
       iframe.contentWindow?.removeEventListener('scroll', updateActive)
       iframe.contentWindow?.removeEventListener('hashchange', updateActive)
     }
-  }, [previewSection, previewOpen, previewRefresh, navigate])
+  }, [previewSection, previewOpen, previewRefresh, navigate, location.pathname])
 
   useEffect(() => {
     setOpen(false)
@@ -221,6 +227,7 @@ export default function Admin() {
             <Routes>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="analytics" element={<Analytics />} />
+            <Route path="messages" element={<Messages />} />
             <Route path="settings" element={<SiteSettingsEditor />} />
             <Route path="hero" element={<HeroEditor />} />
             <Route path="about" element={<AboutEditor />} />
